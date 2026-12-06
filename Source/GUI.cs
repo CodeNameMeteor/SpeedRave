@@ -701,6 +701,16 @@ namespace SpeedRave
             }
         }
 
+        // The cup you pick up survives scene loads on purpose, so a restart has to remove it by hand.
+        // Call before LoadScene: Destroy is deferred, and a cup still alive when the room starts stops it spawning there.
+        public static void DestroyCarriedDrink()
+        {
+            foreach (var drink in UnityEngine.Object.FindObjectsOfType<TakeSipOfDrink>())
+            {
+                UnityEngine.Object.Destroy(drink.gameObject);
+            }
+        }
+
         public static void TriggerInstantRestart()
         {
             if (Autosplitter.Instance != null)
@@ -722,6 +732,8 @@ namespace SpeedRave
             }
 
             OnScreenTimer.ResetTimer();
+
+            DestroyCarriedDrink();
 
             var persist = UnityEngine.Object.FindObjectOfType<PersistControl>();
             if (persist != null)

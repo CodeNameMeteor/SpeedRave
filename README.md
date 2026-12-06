@@ -26,3 +26,12 @@
 * Start The Game once
 * Extract SpeedRave.zip to ``<game folder>/SewerRaveWindows/BepInEx``
 * To Edit the config go to ``<game folder>/SewerRaveWindows/BepInEx/config`` and edit ``SpeedRave.cfg``.
+
+# Building From Source
+1. Install [Visual Studio 2022 Community](https://visualstudio.microsoft.com/vs/community/) with the **.NET desktop development** workload (it includes .NET Framework 4.8).
+2. Install BepInEx in the game as in **Installation** above, and start the game once so ``BepInEx/core`` exists.
+3. Clone the repo: ``git clone https://github.com/CodeNameMeteor/SpeedRave.git``
+4. The project reads the game's DLLs straight from your install, so you don't copy any files. If the game isn't in ``C:\Program Files (x86)\Steam\steamapps\common\Sewer Rave``, change ``GameDir`` near the top of ``Source/SpeedRave.csproj`` to your ``SewerRaveWindows`` folder.
+5. Open ``Source/SpeedRave.sln``, pick **Release**, and run **Build > Build Solution**. Or from a Developer Command Prompt: ``msbuild Source\SpeedRave.sln /p:Configuration=Release``
+6. Copy ``Source/bin/Release/SpeedRave.dll`` to ``<game folder>/SewerRaveWindows/BepInEx/plugins``.
+7. The inventory overlay icons (``cheese.png``, ``fruit.png``) aren't in the repo. They go in ``BepInEx/CustomTextures``, so take them from a release zip if you need them.
