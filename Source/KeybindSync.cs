@@ -24,6 +24,12 @@ namespace SpeedRave
         {
             try
             {
+                // Self-check: a bind of "=" must survive a write and read of the file.
+                if (!Parse(Format(new SortedDictionary<string, string> { { "Key PosZoom", "=" } })).TryGetValue("Key PosZoom", out string eq) || eq != "=")
+                {
+                    Debug.LogError("[SpeedRave] Keybinds.txt parsing is broken; binds may not load.");
+                }
+
                 var current = ReadRegistry();
                 string file = FilePath;
                 if (current.Count == 0 && !File.Exists(file)) return; // nothing saved anywhere yet
