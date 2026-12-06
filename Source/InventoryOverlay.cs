@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
+using BepInEx;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -10,11 +11,18 @@ namespace SpeedRave
 {
     public class InventoryOverlay : MonoBehaviour
     {
-        // Flags
-        public static Font GameFont { get; private set; }
-        private bool fontFound = false;
-        private float lastFontSearchTime = -10f;
-        private const float FontSearchCooldown = 5f;
+        // The font the game's own inventory counter uses, so every overlay matches the HUD
+        private static Font gameFont;
+        public static Font GameFont
+        {
+            get
+            {
+                if (gameFont != null) return gameFont;
+                SuperTextMesh stm = ReferenceManager.ActiveFoodControl?.inventoryText;
+                if (stm != null) gameFont = stm.font != null ? stm.font : stm.data.defaultFont; // STM falls back to its data asset's font when none is set
+                return gameFont;
+            }
+        }
 
         // References
         private GameObject inventoryGO;
@@ -23,7 +31,6 @@ namespace SpeedRave
         // Textures
         private Texture2D cheeseTexture; 
         private Texture2D fruitTexture;
-        private string texturePath;
 
         // Data Structures
         private class ItemDef
@@ -61,7 +68,6 @@ namespace SpeedRave
             shadowStyle.alignment = TextAnchor.MiddleLeft;
             shadowStyle.richText = true;
 
-            texturePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "BepInEx", "CustomTextures");
             SceneManager.sceneLoaded += OnSceneLoaded;
         }
 
@@ -87,8 +93,6 @@ namespace SpeedRave
             AddItemDef("hasMug", "mug");
             AddItemDef("hasPyramid", "pyramid");
             AddItemDef("hasBottlecap", "bottlecap");
-
-            AttemptFindFont();
         }
 
         private void AddItemDef(string boolField, string objField)
@@ -112,11 +116,6 @@ namespace SpeedRave
             if (initialized)
             {
                 CheckInventoryState();
-
-                if (!fontFound && Time.unscaledTime - lastFontSearchTime > FontSearchCooldown)
-                {
-                    AttemptFindFont();
-                }
             }
         }
 
@@ -126,50 +125,41 @@ namespace SpeedRave
             if (fruitTexture == null) fruitTexture = LoadTextureFromFile("fruit.png");
         }
 
+        // Icons ship inside the DLL; a file in BepInEx/CustomTextures with the same name overrides it.
         private Texture2D LoadTextureFromFile(string filename)
         {
-            string fullPath = Path.Combine(texturePath, filename);
-
-            if (File.Exists(fullPath))
+            try
             {
-                try
+                string overridePath = Path.Combine(Paths.BepInExRootPath, "CustomTextures", filename);
+                byte[] fileData;
+                if (File.Exists(overridePath))
                 {
-                    byte[] fileData = File.ReadAllBytes(fullPath);
-                    Texture2D tex = new Texture2D(2, 2);
-                    if (tex.LoadImage(fileData))
+                    fileData = File.ReadAllBytes(overridePath);
+                }
+                else
+                {
+                    using (Stream s = Assembly.GetExecutingAssembly().GetManifestResourceStream(filename))
                     {
-                        tex.name = filename;
-                        tex.filterMode = FilterMode.Bilinear;
-                        return tex;
+                        if (s == null) return null;
+                        fileData = new byte[s.Length];
+                        s.Read(fileData, 0, fileData.Length);
                     }
-                    Destroy(tex);
                 }
-                catch (Exception e)
+
+                Texture2D tex = new Texture2D(2, 2);
+                if (tex.LoadImage(fileData))
                 {
-                    Debug.LogError($"[SpeedRave] Failed to load texture {filename}: {e.Message}");
+                    tex.name = filename;
+                    tex.filterMode = FilterMode.Bilinear;
+                    return tex;
                 }
+                Destroy(tex);
+            }
+            catch (Exception e)
+            {
+                Debug.LogError($"[SpeedRave] Failed to load texture {filename}: {e.Message}");
             }
             return null;
-        }
-
-        private void AttemptFindFont()
-        {
-            lastFontSearchTime = Time.unscaledTime;
-            Font[] allFonts = Resources.FindObjectsOfTypeAll<Font>();
-
-            foreach (Font font in allFonts)
-            {
-                if (font == null) continue;
-                string fName = font.name.ToLower();
-                if (fName.Contains("autumn") || fName.Contains("larua"))
-                {
-                    textStyle.font = font;
-                    shadowStyle.font = font;
-                    GameFont = font;
-                    fontFound = true;
-                    break;
-                }
-            }
         }
 
         private void AttemptInit()
@@ -273,6 +263,7 @@ namespace SpeedRave
         {
             if (!Plugin.InventoryOverlayEnabled.Value || !initialized || foodControl == null || foodControl.display || textStyle == null) return;
 
+            textStyle.font = shadowStyle.font = GameFont;
             int targetFontSize = (int)Plugin.TextHeight.Value;
             textStyle.fontSize = targetFontSize;
             shadowStyle.fontSize = targetFontSize;

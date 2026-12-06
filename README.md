@@ -4,7 +4,7 @@
 # Features
  * Trainer including Room Picker. press ``insert`` in game
  * Autosplitter. Start TCP Server in Livesplit
- * Inventory Overlay
+ * Inventory Overlay (icons are built in; put your own `cheese.png` / `fruit.png` in `BepInEx/CustomTextures` to replace them)
  * Modified Seed Generation Allowing For Set Seed Runs (Thanks To <a href="https://github.com/Som1Lse">Som1Lse</a>)
    
 # Patches & Options

@@ -107,5 +107,13 @@
     <Compile Include="Plugin.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Resources\cheese.png">
+      <LogicalName>cheese.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Resources\fruit.png">
+      <LogicalName>fruit.png</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>
