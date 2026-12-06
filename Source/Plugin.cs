@@ -124,6 +124,8 @@ namespace SpeedRave
             VSyncEnabled = Config.Bind("Performance", "VSyncEnabled", true, "Enable or disable V-Sync");
             Debug = Config.Bind("Debug", "Debug", false, "Enable Debug");
 
+            KeybindSync.Run();
+
             QualitySettings.vSyncCount = VSyncEnabled.Value ? 1 : 0;
             Application.targetFrameRate = TargetFPS.Value;
 

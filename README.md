@@ -14,6 +14,11 @@
  * Clear Save on New Game and Instant Restart (Enabled By Default)
  * Instant Restart Run (Default hotkey: ``F6``)
 
+# Portable Keybinds
+ * SpeedRave copies the keybinds from the Unity launcher's Input tab to ``<game folder>/SewerRaveWindows/Keybinds.txt``.
+ * Edit, back up or share that file. After you change it or copy it in, launch the game once: SpeedRave loads it, and the new binds work from the next launch.
+ * Changing binds in the launcher updates the file on the next launch.
+
 # Installation
 * Download [SpeedRave.zip](https://github.com/CodeNameMeteor/SpeedRave/releases).
 * Download [BepInEx x64](https://github.com/BepInEx/BepInEx/releases/).
