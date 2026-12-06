@@ -52,8 +52,9 @@ namespace SpeedRave
             {
                 ResetTimer();
             }
-            else if (IsEndingScene(sceneLower))
+            else if (IsEndingScene(sceneLower) && !Plugin.AllEndings.Value)
             {
+                // In All Endings mode the autosplitter stops the timer after the last ending
                 StopTimer();
             }
         }

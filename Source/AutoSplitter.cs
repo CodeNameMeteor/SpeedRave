@@ -365,6 +365,13 @@ namespace SpeedRave
                 shouldSplit = true;
             }
 
+            // All Endings: split on each new ending, but only end the run once all three are done
+            if (shouldSplit && Plugin.AllEndings.Value && !(plagueEnding && spaceEnding && trueEnding))
+            {
+                AttemptSendCommand("split");
+                return;
+            }
+
             if (shouldSplit)
             {
                 endingCount++;
