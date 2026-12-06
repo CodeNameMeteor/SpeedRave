@@ -131,7 +131,7 @@ namespace SpeedRave
             if (string.IsNullOrWhiteSpace(bind)) return false;
             try
             {
-                return Input.GetKeyDown(bind.Trim().ToLower());
+                return Input.GetKeyDown(bind.Trim().ToLowerInvariant());
             }
             catch
             {

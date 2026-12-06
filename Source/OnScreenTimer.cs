@@ -42,7 +42,7 @@ namespace SpeedRave
         private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
             string sceneName = scene.name;
-            string sceneLower = sceneName.ToLower();
+            string sceneLower = sceneName.ToLowerInvariant();
 
             if (sceneName == "Sewer_Start" && mode == LoadSceneMode.Single)
             {

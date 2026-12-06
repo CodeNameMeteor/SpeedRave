@@ -85,7 +85,7 @@ namespace SpeedRave
         private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
             currentSceneName = scene.name;
-            string sceneLower = scene.name.ToLower();
+            string sceneLower = scene.name.ToLowerInvariant();
 
             if (scene.name == "Sewer_Start" && mode == LoadSceneMode.Single)
             {
@@ -137,7 +137,8 @@ namespace SpeedRave
                     _ = Task.Run(() => ReadLoopAsync(stream, netCts.Token));
 
                     AttemptSendCommand("getcurrenttimerphase");
-                    AttemptSendCommand("setgametime 0");
+                    // Only zero game time before a run; mid-run (e.g. a reconnect) it would wipe LiveSplit's time.
+                    if (!OnScreenTimer.IsRunActive) AttemptSendCommand("setgametime 0");
                 }
             }
             catch (Exception ex)
@@ -391,7 +392,7 @@ namespace SpeedRave
             }
 
             // Ending fallback check
-            string sceneLower = currentScene.ToLower();
+            string sceneLower = currentScene.ToLowerInvariant();
             if (gameStarted && OnScreenTimer.IsEndingScene(sceneLower))
             {
                 HandleEnding(sceneLower);
