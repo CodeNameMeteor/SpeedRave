@@ -7,8 +7,6 @@ namespace SpeedRave
     public class OnScreenTimer : MonoBehaviour
     {
         private static readonly System.Diagnostics.Stopwatch stopwatch = new System.Diagnostics.Stopwatch();
-        public static float CurrentTime => (float)stopwatch.Elapsed.TotalSeconds;
-        public static bool IsRunning { get; private set; } = false;
         public static bool IsRunActive { get; private set; } = false;
         public static bool IsEnded { get; private set; } = false;
 
@@ -32,6 +30,12 @@ namespace SpeedRave
             shadowStyle.alignment = TextAnchor.MiddleCenter;
 
             SceneManager.sceneLoaded += OnSceneLoaded;
+
+            // Self-check: 12.9996 s must read 12.99, not 13.99.
+            if (FormatTime(TimeSpan.FromTicks(129996000)) != "00:12.99")
+            {
+                Debug.LogError("[SpeedRave] Timer formatting is wrong at second boundaries.");
+            }
         }
 
         private void OnDestroy()
@@ -61,9 +65,6 @@ namespace SpeedRave
         public static bool IsEndingScene(string sceneLower)
         {
             return sceneLower.Contains("ending") ||
-                   sceneLower == "plaguending" ||
-                   sceneLower == "spaceending" ||
-                   sceneLower == "truending" ||
                    sceneLower == "winroom1" ||
                    sceneLower == "credits";
         }
@@ -87,17 +88,12 @@ namespace SpeedRave
         {
             stopwatch.Restart();
             IsRunActive = true;
-            IsRunning = true;
             IsEnded = false;
         }
 
         public static void PauseTimer()
         {
-            if (stopwatch.IsRunning)
-            {
-                stopwatch.Stop();
-            }
-            IsRunning = false;
+            stopwatch.Stop();
         }
 
         public static void ResumeTimer()
@@ -105,17 +101,15 @@ namespace SpeedRave
             if (IsRunActive && !IsEnded && !stopwatch.IsRunning)
             {
                 stopwatch.Start();
-                IsRunning = true;
             }
         }
 
         public static void StopTimer()
         {
-            if (IsRunActive || IsRunning)
+            if (IsRunActive)
             {
                 stopwatch.Stop();
                 IsRunActive = false;
-                IsRunning = false;
                 IsEnded = true;
             }
         }
@@ -124,7 +118,6 @@ namespace SpeedRave
         {
             stopwatch.Reset();
             IsRunActive = false;
-            IsRunning = false;
             IsEnded = false;
         }
 
@@ -180,7 +173,7 @@ namespace SpeedRave
                 timerStyle.normal.textColor = Color.white;
             }
 
-            string formattedTime = FormatTime(CurrentTime);
+            string formattedTime = FormatTime(stopwatch.Elapsed);
 
             // Compute fixed total width for the formatted string
             float totalWidth = 0f;
@@ -226,14 +219,10 @@ namespace SpeedRave
             return c.ToString();
         }
 
-        private string FormatTime(float seconds)
+        // Every part comes from the same TimeSpan; mixing a rounded TimeSpan with seconds % 1 showed 13.99 between 12.98 and 13.00.
+        internal static string FormatTime(TimeSpan ts)
         {
-            if (seconds < 0f) seconds = 0f;
-            TimeSpan ts = TimeSpan.FromSeconds(seconds);
-            int hundredths = (int)((seconds % 1f) * 100f);
-            if (hundredths < 0) hundredths = 0;
-            if (hundredths > 99) hundredths = 99;
-
+            int hundredths = ts.Milliseconds / 10;
             if (ts.TotalHours >= 1)
             {
                 return string.Format("{0}:{1:D2}:{2:D2}.{3:D2}", (int)ts.TotalHours, ts.Minutes, ts.Seconds, hundredths);

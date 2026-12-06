@@ -154,6 +154,9 @@ namespace SpeedRave
                 }
             }
 
+            // Don't fire binds while the user is typing in a config or seed field.
+            if (showGUI && GUIUtility.keyboardControl != 0) return;
+
             if (SafeGetKeyDown(Plugin.RestartBind.Value))
             {
                 TriggerInstantRestart();
@@ -481,7 +484,6 @@ namespace SpeedRave
                     if (int.TryParse(seedInput, out parsedSeed))
                     {
                         Patches.SetSeedPatchs.Seed = parsedSeed;
-                        UnityEngine.Random.InitState(parsedSeed);
                         Patches.SetSeedPatchs.randomSeed = false;
                     }
                 }
@@ -507,7 +509,6 @@ namespace SpeedRave
                     if (int.TryParse(clip, out int pastedSeed))
                     {
                         Patches.SetSeedPatchs.Seed = pastedSeed;
-                        UnityEngine.Random.InitState(pastedSeed);
                         Patches.SetSeedPatchs.randomSeed = false;
                         seedInput = pastedSeed.ToString();
                         seedFeedbackMessage = "✓ Seed pasted from clipboard!";
@@ -706,10 +707,7 @@ namespace SpeedRave
 
             if (Plugin.SeedEnabled.Value)
             {
-                if (Patches.SetSeedPatchs.randomSeed)
-                {
-                    Patches.SetSeedPatchs.Init();
-                }
+                Patches.SetSeedPatchs.Init();
                 seedFlashText = $"Seed: {Patches.SetSeedPatchs.Seed}";
                 seedFlashMode = Patches.SetSeedPatchs.randomSeed ? "Random Seed" : "Set Seed";
                 seedFlashTimer = Time.unscaledTime + 1.0f;

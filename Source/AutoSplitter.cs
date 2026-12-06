@@ -13,11 +13,9 @@ namespace SpeedRave
 {
     public class Autosplitter : MonoBehaviour
     {
-        public bool debug = false;
         public bool gameStarted = false;
         public static bool isLoading = false;
         public static bool justLoadedScene = false;
-        public static int endingCount = 0;
 
         public static void NotifyLoadingStarted()
         {
@@ -84,10 +82,13 @@ namespace SpeedRave
 
         private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
+            // Additive loads (the Sewer_Start sideload in ReferenceManager) are not real room changes.
+            if (mode != LoadSceneMode.Single) return;
+
             currentSceneName = scene.name;
             string sceneLower = scene.name.ToLower();
 
-            if (scene.name == "Sewer_Start" && mode == LoadSceneMode.Single)
+            if (scene.name == "Sewer_Start")
             {
                 StartRun();
             }
@@ -310,7 +311,7 @@ namespace SpeedRave
                 }
             }
 
-            if (IsConnectedToLivesplit || debug)
+            if (IsConnectedToLivesplit)
             {
                 UpdateAutosplitter();
             }
@@ -321,7 +322,6 @@ namespace SpeedRave
             AttemptSendCommand("unpausegametime");
             AttemptSendCommand("reset");
             AttemptSendCommand("starttimer");
-            //AttemptSendCommand("setgametime 0");
 
             ResetRunFlags();
             timerPaused = false;
@@ -334,7 +334,6 @@ namespace SpeedRave
         public void ResetRun()
         {
             AttemptSendCommand("reset");
-            //AttemptSendCommand("setgametime 0");
             ResetRunFlags();
             timerPaused = false;
             isLoading = false;
@@ -366,10 +365,8 @@ namespace SpeedRave
 
             if (shouldSplit)
             {
-                endingCount++;
                 OnScreenTimer.StopTimer();
                 AttemptSendCommand("split");
-                //AttemptSendCommand($"setgametime {OnScreenTimer.CurrentTime:F2}");
                 AttemptSendCommand("pausegametime");
             }
         }
@@ -454,7 +451,6 @@ namespace SpeedRave
             plagueEnding = false;
             spaceEnding = false;
             trueEnding = false;
-            endingCount = 0;
         }
 
         public void OnApplicationQuit()

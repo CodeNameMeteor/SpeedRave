@@ -82,7 +82,7 @@ namespace SpeedRave
 
             // --- Binding Values ---
             QuitToMenu = Config.Bind("Patches", "Quit To Menu", true);
-            ClearSaveOnStart = Config.Bind("Patches", "Clear Save On Start", true);
+            ClearSaveOnStart = Config.Bind("Patches", "Clear Save On Start", false);
             RemoveMusic = Config.Bind("Patches", "Remove Music", false);
             QuickStart = Config.Bind("Patches", "QuickStart", true);
 
