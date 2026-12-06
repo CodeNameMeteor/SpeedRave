@@ -1,6 +1,8 @@
 using BepInEx;
 using SpeedRave.Patches;
 using System;
+using System.IO;
+using System.Runtime.Serialization.Formatters.Binary;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -684,6 +686,21 @@ namespace SpeedRave
             return 0;
         }
 
+        // Same as TitleScreenControler.ClearSaveData, which we can't call outside the title screen.
+        // The save lives in these files; PlayerPrefs only holds volume, sensitivity and Unity's launcher keybinds.
+        private static void ClearSaveFiles()
+        {
+            var formatter = new BinaryFormatter();
+            using (var file = File.Create(Application.persistentDataPath + "/save.rat"))
+            {
+                formatter.Serialize(file, new FoodSerializable());
+            }
+            using (var file = File.Create(Application.persistentDataPath + "/updateSave.rat"))
+            {
+                formatter.Serialize(file, new UpdateDataSerializable());
+            }
+        }
+
         public static void TriggerInstantRestart()
         {
             if (Autosplitter.Instance != null)
@@ -693,16 +710,7 @@ namespace SpeedRave
 
             if (Plugin.ClearSaveOnStart.Value)
             {
-                var titleController = UnityEngine.Object.FindObjectOfType<TitleScreenControler>();
-                if (titleController != null)
-                {
-                    titleController.ClearSaveData();
-                }
-                else
-                {
-                    PlayerPrefs.DeleteAll();
-                    PlayerPrefs.Save();
-                }
+                ClearSaveFiles();
             }
 
             if (Plugin.SeedEnabled.Value)
