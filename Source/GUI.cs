@@ -156,13 +156,13 @@ namespace SpeedRave
                 }
             }
 
-            // Don't fire binds while the user is typing in a config or seed field.
-            if (showGUI && GUIUtility.keyboardControl != 0) return;
-
             if (SafeGetKeyDown(Plugin.RestartBind.Value))
             {
                 TriggerInstantRestart();
             }
+
+            // Don't fire letter binds while the user is typing in a config or seed field.
+            if (showGUI && GUIUtility.keyboardControl != 0) return;
 
             if (Plugin.TrainerEnabled.Value)
             {

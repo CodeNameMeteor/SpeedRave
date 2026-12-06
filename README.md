@@ -16,7 +16,7 @@
 
 # Portable Keybinds
  * SpeedRave copies the keybinds from the Unity launcher's Input tab to ``<game folder>/SewerRaveWindows/Keybinds.txt``.
- * Edit, back up or share that file. After you change it or copy it in, launch the game once: SpeedRave loads it, and the new binds work from the next launch.
+ * Edit, back up or share that file. After you change it or copy it in (even an older backup), launch the game once: SpeedRave loads it, and the new binds work from the next launch.
  * Changing binds in the launcher updates the file on the next launch.
 
 # Installation

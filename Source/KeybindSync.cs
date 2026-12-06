@@ -15,7 +15,7 @@ namespace SpeedRave
     public static class KeybindSync
     {
         private const string Prefix = "__Input ";
-        private const string SyncedKey = "SpeedRave Keybinds Synced";
+        private const string LastWrittenKey = "SpeedRave Keybinds Last Written";
         private static readonly Regex HashSuffix = new Regex(@"_h\d+$");
 
         public static string FilePath => Path.Combine(Paths.GameRootPath, "Keybinds.txt");
@@ -27,12 +27,13 @@ namespace SpeedRave
                 var current = ReadRegistry();
                 string file = FilePath;
                 if (current.Count == 0 && !File.Exists(file)) return; // nothing saved anywhere yet
-                long synced = long.TryParse(PlayerPrefs.GetString(SyncedKey, "0"), out long t) ? t : 0;
+                string fileText = File.Exists(file) ? File.ReadAllText(file) : null;
 
-                if (File.Exists(file) && File.GetLastWriteTimeUtc(file).Ticks > synced)
+                // Compare text, not dates: a copied or restored file keeps its old modified date.
+                if (fileText != null && fileText != PlayerPrefs.GetString(LastWrittenKey, ""))
                 {
                     // The file was edited or copied in since we last wrote it: it wins.
-                    foreach (var pair in Parse(File.ReadAllText(file)))
+                    foreach (var pair in Parse(fileText))
                     {
                         string name = Prefix + pair.Key;
                         if (current.TryGetValue(name, out object old) && old is int)
@@ -52,10 +53,11 @@ namespace SpeedRave
                 {
                     var binds = new SortedDictionary<string, string>();
                     foreach (var pair in current) binds[pair.Key.Substring(Prefix.Length)] = pair.Value.ToString();
-                    File.WriteAllText(file, Format(binds));
+                    fileText = Format(binds);
+                    File.WriteAllText(file, fileText);
                 }
 
-                PlayerPrefs.SetString(SyncedKey, File.GetLastWriteTimeUtc(file).Ticks.ToString());
+                PlayerPrefs.SetString(LastWrittenKey, fileText);
                 PlayerPrefs.Save();
             }
             catch (Exception ex)
