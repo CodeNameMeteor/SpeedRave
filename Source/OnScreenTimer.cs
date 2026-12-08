@@ -10,6 +10,15 @@ namespace SpeedRave
         public static bool IsRunActive { get; private set; } = false;
         public static bool IsEnded { get; private set; } = false;
 
+        // Splice check: a random per-run ID and load count, drawn near-black around every load.
+        // A spliced video shows the ID change or the count skip when a mod raises the brightness.
+        public static string RunId { get; private set; } = "";
+        public static int LoadCount { get; private set; } = 0;
+        private static string spliceCode = "";
+        private static float spliceCodeUntil = 0f;
+        private const float SpliceCodeHoldSeconds = 1f;
+        private GUIStyle spliceStyle;
+
         private GUIStyle timerStyle;
         private GUIStyle shadowStyle;
 
@@ -28,6 +37,9 @@ namespace SpeedRave
             shadowStyle = new GUIStyle();
             shadowStyle.normal.textColor = Color.black;
             shadowStyle.alignment = TextAnchor.MiddleCenter;
+
+            spliceStyle = new GUIStyle();
+            spliceStyle.alignment = TextAnchor.LowerLeft;
 
             SceneManager.sceneLoaded += OnSceneLoaded;
 
@@ -78,6 +90,7 @@ namespace SpeedRave
                 Autosplitter.justLoadedScene = false;
                 Autosplitter.isLoading = false;
                 ResumeTimer();
+                spliceCodeUntil = Time.realtimeSinceStartup + SpliceCodeHoldSeconds;
                 if (Autosplitter.Instance != null)
                 {
                     Autosplitter.Instance.SendUnpauseGameTimeImmediate();
@@ -90,6 +103,19 @@ namespace SpeedRave
             stopwatch.Restart();
             IsRunActive = true;
             IsEnded = false;
+
+            // Guid, not UnityEngine.Random, so Set Seed can't make two attempts share an ID.
+            RunId = Guid.NewGuid().ToString("N").Substring(0, 4).ToUpperInvariant();
+            LoadCount = 0;
+            spliceCode = RunId + "-00-" + FormatTime(TimeSpan.Zero);
+            spliceCodeUntil = Time.realtimeSinceStartup + SpliceCodeHoldSeconds;
+        }
+
+        public static void MarkLoad()
+        {
+            if (!IsRunActive || IsEnded) return;
+            LoadCount++;
+            spliceCode = RunId + "-" + LoadCount.ToString("D2") + "-" + FormatTime(stopwatch.Elapsed);
         }
 
         public static void PauseTimer()
@@ -112,6 +138,7 @@ namespace SpeedRave
                 stopwatch.Stop();
                 IsRunActive = false;
                 IsEnded = true;
+                spliceCodeUntil = Time.realtimeSinceStartup + SpliceCodeHoldSeconds;
             }
         }
 
@@ -120,6 +147,28 @@ namespace SpeedRave
             stopwatch.Reset();
             IsRunActive = false;
             IsEnded = false;
+            spliceCode = "";
+        }
+
+        private void DrawSpliceCheck()
+        {
+            if (spliceCode.Length == 0) return;
+
+            float h = Screen.height;
+            if (IsEnded)
+            {
+                // Readable on the end screen so mods can compare it with every hidden code.
+                spliceStyle.fontSize = Mathf.RoundToInt(h / 40f);
+                spliceStyle.normal.textColor = Color.white;
+                GUI.Label(new Rect(h * 0.02f, 0f, Screen.width, h * 0.98f), "Run " + RunId + "  Loads " + LoadCount, spliceStyle);
+            }
+
+            if (!(IsRunActive && Autosplitter.isLoading) && Time.realtimeSinceStartup >= spliceCodeUntil) return;
+
+            byte shade = (byte)Mathf.Clamp(Plugin.SpliceCheckShade.Value, 0, 255);
+            spliceStyle.fontSize = Mathf.RoundToInt(h / 18f);
+            spliceStyle.normal.textColor = new Color32(shade, shade, shade, 255);
+            GUI.Label(new Rect(h * 0.02f, 0f, Screen.width, h * (IsEnded ? 0.94f : 0.98f)), spliceCode, spliceStyle);
         }
 
         private void UpdateMetrics(int fontSize, Font font)
@@ -143,6 +192,8 @@ namespace SpeedRave
 
         private void OnGUI()
         {
+            DrawSpliceCheck();
+
             if (!Plugin.ShowOnScreenTimer.Value) return;
 
             string currentScene = SceneManager.GetActiveScene().name;

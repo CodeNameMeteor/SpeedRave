@@ -23,6 +23,7 @@ namespace SpeedRave
             isLoading = true;
             justLoadedScene = false;
             OnScreenTimer.PauseTimer();
+            OnScreenTimer.MarkLoad();
             if (Instance != null)
             {
                 Instance.SendPauseGameTimeImmediate();

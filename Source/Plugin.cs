@@ -68,6 +68,7 @@ namespace SpeedRave
         public static ConfigEntry<int> TargetFPS;
 
         public static ConfigEntry<bool> Debug;
+        public static ConfigEntry<int> SpliceCheckShade;
 
 
 
@@ -125,6 +126,8 @@ namespace SpeedRave
             TargetFPS = Config.Bind("Performance", "TargetFPS", -1, "Target framerate (-1 for uncapped)");
             VSyncEnabled = Config.Bind("Performance", "VSyncEnabled", true, "Enable or disable V-Sync");
             Debug = Config.Bind("Debug", "Debug", false, "Enable Debug");
+            // shortcut: exposed only so the shade can be tuned while testing, hardcode it once a value survives YouTube/Twitch.
+            SpliceCheckShade = Config.Bind("Debug", "Load Marker Shade", 32, "0-255. Raise if the marker vanishes after upload, lower if players can see it");
 
             KeybindSync.Run();
 
