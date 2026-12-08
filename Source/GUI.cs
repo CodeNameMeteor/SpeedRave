@@ -114,7 +114,7 @@ namespace SpeedRave
 
         private string seedInput = "";
         private int parsedSeed = 0;
-        private string fpsInput = "-1";
+        private string fpsInput = Plugin.TargetFPS.Value.ToString();
         private float saveFeedbackTime = 0f;
         private bool saveSuccess = false;
         private float seedFeedbackTime = 0f;
