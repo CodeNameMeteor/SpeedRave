@@ -116,7 +116,7 @@ namespace SpeedRave
 
         private string seedInput = "";
         private int parsedSeed = 0;
-        private string fpsInput = "-1";
+        private string fpsInput = Plugin.TargetFPS.Value.ToString();
         private float saveFeedbackTime = 0f;
         private bool saveSuccess = false;
         private float seedFeedbackTime = 0f;
@@ -133,7 +133,7 @@ namespace SpeedRave
             if (string.IsNullOrWhiteSpace(bind)) return false;
             try
             {
-                return Input.GetKeyDown(bind.Trim().ToLower());
+                return Input.GetKeyDown(bind.Trim().ToLowerInvariant());
             }
             catch
             {
@@ -305,6 +305,7 @@ namespace SpeedRave
             Plugin.KeySplit.Value = GUILayout.Toggle(Plugin.KeySplit.Value, " Split on Key");
             Plugin.TwentyFruitSplit.Value = GUILayout.Toggle(Plugin.TwentyFruitSplit.Value, " Split on 20 Fruit");
             Plugin.ItemSplit.Value = GUILayout.Toggle(Plugin.ItemSplit.Value, " Split on Item Pickup");
+            Plugin.AllEndings.Value = GUILayout.Toggle(Plugin.AllEndings.Value, " All Endings (run ends after all 3)");
             Plugin.LiveSplitAutoReconnect.Value = GUILayout.Toggle(Plugin.LiveSplitAutoReconnect.Value, " Auto-Reconnect LiveSplit (Every 6s)");
 
             GUILayout.Space(10);

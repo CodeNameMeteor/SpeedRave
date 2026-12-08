@@ -42,7 +42,7 @@ namespace SpeedRave
         {
             RefreshReferences();
 
-            if (scene.name.ToLower() != "titlescreen" && scene.name.ToLower() != "credits" && ActiveFoodControl == null)
+            if (scene.name.ToLowerInvariant() != "titlescreen" && scene.name.ToLowerInvariant() != "credits" && ActiveFoodControl == null)
             {
                 ActiveFoodControl = GameObject.FindObjectOfType<FoodControl>();
                 if (ActiveFoodControl == null)

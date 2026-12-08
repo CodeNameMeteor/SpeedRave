@@ -46,7 +46,7 @@ namespace SpeedRave
         private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
             string sceneName = scene.name;
-            string sceneLower = sceneName.ToLower();
+            string sceneLower = sceneName.ToLowerInvariant();
 
             if (sceneName == "Sewer_Start" && mode == LoadSceneMode.Single)
             {
@@ -56,8 +56,9 @@ namespace SpeedRave
             {
                 ResetTimer();
             }
-            else if (IsEndingScene(sceneLower))
+            else if (IsEndingScene(sceneLower) && !Plugin.AllEndings.Value)
             {
+                // In All Endings mode the autosplitter stops the timer after the last ending
                 StopTimer();
             }
         }

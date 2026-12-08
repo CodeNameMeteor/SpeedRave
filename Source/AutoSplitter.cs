@@ -60,6 +60,7 @@ namespace SpeedRave
         private CancellationTokenSource netCts;
         private readonly ConcurrentQueue<string> sendQueue = new ConcurrentQueue<string>();
         private bool isSending = false;
+        private volatile bool liveSplitClosed = false;
 
         private bool timerPaused = false;
         private string currentSceneName = "";
@@ -86,7 +87,7 @@ namespace SpeedRave
             if (mode != LoadSceneMode.Single) return;
 
             currentSceneName = scene.name;
-            string sceneLower = scene.name.ToLower();
+            string sceneLower = scene.name.ToLowerInvariant();
 
             if (scene.name == "Sewer_Start")
             {
@@ -135,10 +136,13 @@ namespace SpeedRave
                     Debug.Log("[SpeedRave] Connected to LiveSplit!");
 
                     // Start background reader to drain LiveSplit responses
-                    _ = Task.Run(() => ReadLoopAsync(stream, netCts.Token));
+                    var readStream = stream;
+                    var readToken = netCts.Token;
+                    _ = Task.Run(() => ReadLoopAsync(readStream, readToken));
 
                     AttemptSendCommand("getcurrenttimerphase");
-                    AttemptSendCommand("setgametime 0");
+                    // Only zero game time before a run; mid-run (e.g. a reconnect) it would wipe LiveSplit's time.
+                    if (!OnScreenTimer.IsRunActive) AttemptSendCommand("setgametime 0");
                 }
             }
             catch (Exception ex)
@@ -170,6 +174,8 @@ namespace SpeedRave
             {
                 // Ignored - stream closed or canceled on disconnect
             }
+            // LiveSplit closed the connection (not us): let Update disconnect on the main thread so auto-reconnect starts.
+            if (!ct.IsCancellationRequested) liveSplitClosed = true;
         }
 
         public void Disconnect()
@@ -302,6 +308,18 @@ namespace SpeedRave
 
         public void Update()
         {
+            if (liveSplitClosed)
+            {
+                liveSplitClosed = false;
+                Disconnect();
+            }
+
+            // Turning the autosplitter off in the Config UI should stop it, not just stop reconnects.
+            if (!Plugin.AutosplitterEnabled.Value && IsConnectedToLivesplit)
+            {
+                Disconnect();
+            }
+
             if (Plugin.AutosplitterEnabled.Value && Plugin.LiveSplitAutoReconnect.Value && !IsConnectedToLivesplit && !isConnecting)
             {
                 if (Time.unscaledTime - lastReconnectAttempt >= ReconnectInterval)
@@ -363,6 +381,13 @@ namespace SpeedRave
                 shouldSplit = true;
             }
 
+            // All Endings: split on each new ending, but only end the run once all three are done
+            if (shouldSplit && Plugin.AllEndings.Value && !(plagueEnding && spaceEnding && trueEnding))
+            {
+                AttemptSendCommand("split");
+                return;
+            }
+
             if (shouldSplit)
             {
                 OnScreenTimer.StopTimer();
@@ -388,7 +413,7 @@ namespace SpeedRave
             }
 
             // Ending fallback check
-            string sceneLower = currentScene.ToLower();
+            string sceneLower = currentScene.ToLowerInvariant();
             if (gameStarted && OnScreenTimer.IsEndingScene(sceneLower))
             {
                 HandleEnding(sceneLower);
