@@ -1,6 +1,8 @@
 using BepInEx;
 using SpeedRave.Patches;
 using System;
+using System.IO;
+using System.Runtime.Serialization.Formatters.Binary;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -158,6 +160,9 @@ namespace SpeedRave
             {
                 TriggerInstantRestart();
             }
+
+            // Don't fire letter binds while the user is typing in a config or seed field.
+            if (showGUI && GUIUtility.keyboardControl != 0) return;
 
             if (Plugin.TrainerEnabled.Value)
             {
@@ -481,7 +486,6 @@ namespace SpeedRave
                     if (int.TryParse(seedInput, out parsedSeed))
                     {
                         Patches.SetSeedPatchs.Seed = parsedSeed;
-                        UnityEngine.Random.InitState(parsedSeed);
                         Patches.SetSeedPatchs.randomSeed = false;
                     }
                 }
@@ -507,7 +511,6 @@ namespace SpeedRave
                     if (int.TryParse(clip, out int pastedSeed))
                     {
                         Patches.SetSeedPatchs.Seed = pastedSeed;
-                        UnityEngine.Random.InitState(pastedSeed);
                         Patches.SetSeedPatchs.randomSeed = false;
                         seedInput = pastedSeed.ToString();
                         seedFeedbackMessage = "✓ Seed pasted from clipboard!";
@@ -683,6 +686,31 @@ namespace SpeedRave
             return 0;
         }
 
+        // Same as TitleScreenControler.ClearSaveData, which we can't call outside the title screen.
+        // The save lives in these files; PlayerPrefs only holds volume, sensitivity and Unity's launcher keybinds.
+        private static void ClearSaveFiles()
+        {
+            var formatter = new BinaryFormatter();
+            using (var file = File.Create(Application.persistentDataPath + "/save.rat"))
+            {
+                formatter.Serialize(file, new FoodSerializable());
+            }
+            using (var file = File.Create(Application.persistentDataPath + "/updateSave.rat"))
+            {
+                formatter.Serialize(file, new UpdateDataSerializable());
+            }
+        }
+
+        // The cup you pick up survives scene loads on purpose, so a restart has to remove it by hand.
+        // Call before LoadScene: Destroy is deferred, and a cup still alive when the room starts stops it spawning there.
+        public static void DestroyCarriedDrink()
+        {
+            foreach (var drink in UnityEngine.Object.FindObjectsOfType<TakeSipOfDrink>())
+            {
+                UnityEngine.Object.Destroy(drink.gameObject);
+            }
+        }
+
         public static void TriggerInstantRestart()
         {
             if (Autosplitter.Instance != null)
@@ -692,30 +720,20 @@ namespace SpeedRave
 
             if (Plugin.ClearSaveOnStart.Value)
             {
-                var titleController = UnityEngine.Object.FindObjectOfType<TitleScreenControler>();
-                if (titleController != null)
-                {
-                    titleController.ClearSaveData();
-                }
-                else
-                {
-                    PlayerPrefs.DeleteAll();
-                    PlayerPrefs.Save();
-                }
+                ClearSaveFiles();
             }
 
             if (Plugin.SeedEnabled.Value)
             {
-                if (Patches.SetSeedPatchs.randomSeed)
-                {
-                    Patches.SetSeedPatchs.Init();
-                }
+                Patches.SetSeedPatchs.Init();
                 seedFlashText = $"Seed: {Patches.SetSeedPatchs.Seed}";
                 seedFlashMode = Patches.SetSeedPatchs.randomSeed ? "Random Seed" : "Set Seed";
                 seedFlashTimer = Time.unscaledTime + 1.0f;
             }
 
             OnScreenTimer.ResetTimer();
+
+            DestroyCarriedDrink();
 
             var persist = UnityEngine.Object.FindObjectOfType<PersistControl>();
             if (persist != null)

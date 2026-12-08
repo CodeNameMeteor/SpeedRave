@@ -56,7 +56,8 @@ namespace SpeedRave.Patches
                     {
                         UnityEngine.Object.Destroy(persistControl.gameObject);
                     }
-                    
+
+                    GUIComponent.DestroyCarriedDrink();
                     SceneManager.LoadScene("TitleScreen");
                 }
             }
