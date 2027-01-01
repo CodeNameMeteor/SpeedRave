@@ -66,7 +66,6 @@ namespace SpeedRave
         public static bool IsEndingScene(string sceneLower)
         {
             return sceneLower.Contains("ending") ||
-                   sceneLower == "winroom1" ||
                    sceneLower == "credits";
         }
 
